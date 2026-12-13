@@ -1,0 +1,32 @@
+name: Deploy Stock API to AWS
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Full commit SHA of a published public Stock API image
+        required: true
+        type: string
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: stock-cloud-deployment
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Deploy via SSM
+        env:
+          INSTANCE_ID: ${{ vars.INSTANCE_ID }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          DEPLOY_DOCUMENT: ${{ vars.DEPLOY_DOCUMENT }}
+          IMAGE_TAG: ${{ inputs.image_tag }}
+        run: bash scripts/deploy-ssm.sh "$INSTANCE_ID" "$AWS_REGION" "$DEPLOY_DOCUMENT" "$IMAGE_TAG"

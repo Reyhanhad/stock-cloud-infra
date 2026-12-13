@@ -1,0 +1,23 @@
+#!/bin/bash
+set -euo pipefail
+dnf install -y docker nginx git openssl
+systemctl enable --now docker amazon-ssm-agent
+install -d -m 700 /opt/stock-cloud
+printf '%s' '${deploy_b64}' | base64 -d > /usr/local/sbin/deploy-stock
+chmod 700 /usr/local/sbin/deploy-stock
+cat > /etc/nginx/conf.d/stock-cloud.conf <<'NGINX'
+server {
+    listen 127.0.0.1:8080;
+    server_name localhost;
+    location / {
+        proxy_pass http://127.0.0.1:3001;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+NGINX
+nginx -t
+systemctl enable --now nginx
+# Marker used by deployment troubleshooting.
+touch /opt/stock-cloud/bootstrap-complete

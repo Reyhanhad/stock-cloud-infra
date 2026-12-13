@@ -1,0 +1,75 @@
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "5m"
+    max-file: "3"
+
+services:
+  db:
+    image: postgres:17.11-alpine
+    restart: unless-stopped
+    env_file: ["${LAB_STATE:?Run scripts/lab.sh init first}/db.env"]
+    volumes:
+      - data:/var/lib/postgresql/data
+      - ${LAB_STATE}/init:/docker-entrypoint-initdb.d:ro
+    networks: [database]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    logging: *logging
+
+  api:
+    image: ${STOCK_API_IMAGE:?Run scripts/lab.sh deploy}
+    pull_policy: never
+    init: true
+    restart: unless-stopped
+    env_file: ["${LAB_STATE}/db.env"]
+    environment:
+      PORT: "3000"
+      DB_HOST: db
+      DB_PORT: "5432"
+    networks: [frontend, database]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/ready',{signal:AbortSignal.timeout(2500)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 2s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    logging: *logging
+
+  proxy:
+    image: nginx:1.30.6-alpine
+    restart: unless-stopped
+    user: "101:101"
+    entrypoint: [nginx]
+    command: [-g, "daemon off;"]
+    ports: ["127.0.0.1:${LAB_PORT:-18080}:8080"]
+    volumes: ["./nginx.conf:/etc/nginx/nginx.conf:ro"]
+    networks: [frontend]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8080/proxy-health"]
+      interval: 2s
+      timeout: 3s
+      retries: 10
+    logging: *logging
+
+volumes:
+  data:
+networks:
+  frontend:
+  database:
+    internal: true

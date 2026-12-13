@@ -1,0 +1,28 @@
+name: Local deployment lab
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deployment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: infrastructure
+      - name: Checkout the reviewed application revision
+        uses: actions/checkout@v4
+        with:
+          repository: Reyhanhad/stock-api
+          ref: db285aa9b07539543ba7d501fbc73c66c05b5c20
+          path: stock-api
+      - name: Check scripts
+        working-directory: infrastructure
+        run: |
+          for script in scripts/*.sh tests/*.sh; do bash -n "$script"; done
+      - name: Check deployment, persistence and rollback
+        working-directory: infrastructure
+        run: bash tests/local-e2e.sh
