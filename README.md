@@ -174,23 +174,3 @@ terraform -chdir=infra destroy
 ```
 
 Confirm that EC2, EBS and related lab resources are removed in AWS and check billing. The database volume is lost when the instance root disk is deleted. The separately created OIDC provider is not managed/destroyed by this project. Remove obsolete GitHub deployment variables.
-
-## Portfolio milestones
-
-- [ ] Terraform init, validate, plan, apply succeeded in a lab account.
-- [ ] EC2 appears as Online in SSM; no inbound security group rule.
-- [ ] Stock API deployed from a real GHCR SHA and passed health/readiness checks.
-- [ ] PostgreSQL data survived an application redeploy.
-- [ ] GitHub Actions deployment through OIDC succeeded.
-- [ ] Failure and rollback scenarios tested and documented.
-- [ ] Terraform destroy completed; billing checked.
-
-Future improvements: remote Terraform state with locking; RDS in private subnets; CloudWatch metrics/alarms; HTTPS and authenticated API ingress; ECS or Kubernetes; automated security scanning. Add only verified work to your CV.
-
-## References
-
-- https://github.com/Reyhanhad/stock-api
-- https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/instance
-- https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-sessions-start.html
-- https://docs.aws.amazon.com/systems-manager/latest/userguide/run-command-setting-up.html
-- https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws
